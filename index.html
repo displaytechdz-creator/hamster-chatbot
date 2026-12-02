@@ -826,15 +826,26 @@
     const u = gateUser.value.trim(), p = gatePass.value;
     if (!u || !p) { gateError.textContent = t().missing; return; }
     gateSubmit.disabled = true; gateSubmit.textContent = t().signingIn; gateError.textContent = '';
-    const tok = encodeBasic(u, p);
+    /* n8n distingue majuscules et minuscules : l'identifiant est essayé tel quel,
+       puis en minuscules, en majuscule initiale et en majuscules. Le mot de passe reste exact. */
+    const low = u.toLowerCase();
+    const names = [...new Set([u, low, low.charAt(0).toUpperCase() + low.slice(1), u.toUpperCase()])];
     try {
-      const res = await fetch(WEBHOOK, {
-        method: 'POST', mode: 'cors', cache: 'no-cache',
-        headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + tok },
-        body: JSON.stringify({ action: 'loadPreviousSession', sessionId: chat.sessionId })
-      });
-      if (isDenied(res.status)) { gateError.textContent = t().badCreds; gatePass.value = ''; gatePass.focus(); return; }
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      let tok = null, last = null;
+      for (const name of names) {
+        const attempt = encodeBasic(name, p);
+        const res = await fetch(WEBHOOK, {
+          method: 'POST', mode: 'cors', cache: 'no-cache',
+          headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + attempt },
+          body: JSON.stringify({ action: 'loadPreviousSession', sessionId: chat.sessionId })
+        });
+        if (isDenied(res.status)) continue;
+        last = res;
+        if (res.ok) tok = attempt;
+        break;
+      }
+      if (!last) { gateError.textContent = t().badCreds; gatePass.value = ''; gatePass.focus(); return; }
+      if (!tok) throw new Error('HTTP ' + last.status);
       setToken(tok, gateRemember.checked);
       unlock();
       if (resumeText) { const q = resumeText; resumeText = null; ask(q, true); }
