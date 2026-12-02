@@ -306,6 +306,54 @@
 
   .note { margin-top: 10px; text-align: center; font-size: 12px; color: var(--ink-40); }
 
+  /* ───────── Connexion ───────── */
+  .gate {
+    position: fixed; inset: 0; z-index: 9;
+    display: grid; place-items: center; padding: 22px;
+    background: rgba(20, 10, 36, .55);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  }
+  .gate[hidden] { display: none; }
+  .gate-card {
+    width: 100%; max-width: 400px;
+    padding: 34px 30px 28px; border-radius: 26px;
+    background: var(--glass); border: 1px solid var(--line-2);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+    animation: pop .45s var(--ease) both;
+  }
+  .gate-card .tile { width: 52px; height: 52px; border-radius: 16px; margin-bottom: 20px; }
+  .gate-card h2 { font-size: 26px; font-weight: 720; letter-spacing: -.03em; line-height: 1.1; }
+  .gate-card > p { margin-top: 8px; font-size: 14.5px; line-height: 1.5; color: var(--ink-60); }
+  .field { display: block; margin-top: 18px; }
+  .field span { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 550; color: var(--ink-80); }
+  .field input {
+    width: 100%; padding: 12px 15px; border-radius: 14px;
+    border: 1px solid var(--line-2); background: rgba(255, 245, 236, .05);
+    font: inherit; font-size: 16px; color: var(--ink); outline: 0;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .field input:focus { border-color: rgba(245, 164, 110, .6); box-shadow: 0 0 0 4px rgba(245, 164, 110, .12); }
+  .remember { display: flex; align-items: center; gap: 9px; margin-top: 16px; font-size: 13.5px; color: var(--ink-60); cursor: pointer; }
+  .remember input { width: 16px; height: 16px; accent-color: var(--apricot); }
+  .gate-error { min-height: 20px; margin-top: 14px; font-size: 13.5px; line-height: 1.45; color: var(--apricot-pale); }
+  .gate-submit {
+    width: 100%; margin-top: 6px; padding: 13px; border: 0; border-radius: 14px; cursor: pointer;
+    background: var(--apricot); color: #2c1407; font-weight: 650; font-size: 15.5px;
+    box-shadow: 0 8px 24px rgba(245, 164, 110, .3);
+    transition: background .2s, opacity .2s;
+  }
+  .gate-submit:hover:not(:disabled) { background: var(--apricot-pale); }
+  .gate-submit:disabled { opacity: .5; cursor: wait; }
+  .logout {
+    flex: none; display: grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 999px; cursor: pointer;
+    border: 1px solid var(--line-2); background: transparent; color: var(--ink-60);
+    transition: color .2s, background .2s;
+  }
+  .logout:hover { color: var(--ink); background: rgba(255, 245, 236, .07); }
+  .logout svg { width: 16px; height: 16px; }
+  body.locked .logout, body.locked .new-chat { display: none; }
+
   /* Transition accueil → conversation */
   ::view-transition-group(composer) { animation-duration: .6s; animation-timing-function: var(--ease); }
   ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; }
@@ -380,6 +428,9 @@
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
     <span data-i18n="newChat">Nouvelle conversation</span>
   </button>
+  <button type="button" class="logout" id="logout">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+  </button>
 </header>
 
 <main>
@@ -413,6 +464,21 @@
     </div>
   </div>
 </main>
+
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gateForm" novalidate>
+    <div class="tile"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="6" stroke="#fff5ec" stroke-width="3.4"/><polyline points="3,37 3,13 13,3" stroke="#fff5ec" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <h2 data-i18n="gateTitle">Accès réservé</h2>
+    <p data-i18n="gateDesc"></p>
+    <label class="field"><span data-i18n="userLabel">Identifiant</span>
+      <input id="gateUser" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label class="field"><span data-i18n="passLabel">Mot de passe</span>
+      <input id="gatePass" name="password" type="password" autocomplete="current-password" required></label>
+    <label class="remember"><input type="checkbox" id="gateRemember"><span data-i18n="remember"></span></label>
+    <p class="gate-error" id="gateError" role="alert"></p>
+    <button type="submit" class="gate-submit" id="gateSubmit" data-i18n="signIn">Se connecter</button>
+  </form>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
@@ -453,6 +519,18 @@
       error: "Max n'a pas pu répondre. Vérifiez votre connexion, puis réessayez.",
       timeout: 'Max met trop de temps à répondre. Réessayez dans un instant.',
       empty: "Max n'a renvoyé aucune réponse. Reformulez la question ou réessayez.",
+      gateTitle: 'Accès réservé',
+      gateDesc: "Max est réservé à l'équipe Hamster. Connectez-vous pour continuer.",
+      userLabel: 'Identifiant',
+      passLabel: 'Mot de passe',
+      remember: 'Rester connecté sur cet ordinateur',
+      signIn: 'Se connecter',
+      signingIn: 'Vérification…',
+      missing: 'Entrez votre identifiant et votre mot de passe.',
+      badCreds: 'Identifiant ou mot de passe incorrect.',
+      gateNetErr: 'Impossible de joindre Max. Vérifiez votre connexion, puis réessayez.',
+      expired: 'Votre session a expiré. Reconnectez-vous pour continuer.',
+      logout: 'Se déconnecter',
       chips: [
         ['search', 'Trouver une référence', 'Trouve-moi le produit avec le numéro de pièce '],
         ['plug', 'Vérifier une compatibilité', 'Est-ce que ce produit est compatible avec '],
@@ -476,6 +554,18 @@
       error: "Max couldn't reply. Check your connection, then try again.",
       timeout: 'Max is taking too long to reply. Try again in a moment.',
       empty: 'Max returned an empty reply. Rephrase the question or try again.',
+      gateTitle: 'Restricted access',
+      gateDesc: 'Max is for the Hamster team only. Sign in to continue.',
+      userLabel: 'Username',
+      passLabel: 'Password',
+      remember: 'Keep me signed in on this computer',
+      signIn: 'Sign in',
+      signingIn: 'Checking…',
+      missing: 'Enter your username and password.',
+      badCreds: 'Incorrect username or password.',
+      gateNetErr: "Can't reach Max. Check your connection, then try again.",
+      expired: 'Your session has expired. Sign in again to continue.',
+      logout: 'Sign out',
       chips: [
         ['search', 'Find a part number', 'Find the product with part number '],
         ['plug', 'Check compatibility', 'Is this product compatible with '],
@@ -503,6 +593,32 @@
   if (!COPY[lang]) lang = 'fr';
   let busy = false;
   const t = () => COPY[lang];
+
+  /* ─── Accès protégé : n8n vérifie l'identifiant à chaque requête (Basic Auth) ─── */
+  const AUTH = 'max-auth';
+  const gate = $('#gate'), gateForm = $('#gateForm'), gateUser = $('#gateUser'), gatePass = $('#gatePass'),
+        gateRemember = $('#gateRemember'), gateError = $('#gateError'), gateSubmit = $('#gateSubmit');
+  function getToken() { try { return sessionStorage.getItem(AUTH) || localStorage.getItem(AUTH); } catch { return null; } }
+  function clearToken() { try { sessionStorage.removeItem(AUTH); localStorage.removeItem(AUTH); } catch {} }
+  function setToken(tok, remember) { clearToken(); try { (remember ? localStorage : sessionStorage).setItem(AUTH, tok); } catch {} }
+  const encodeBasic = (u, p) => btoa(Array.from(new TextEncoder().encode(u + ':' + p), b => String.fromCharCode(b)).join(''));
+  const authHeaders = () => { const tok = getToken(); return tok ? { Authorization: 'Basic ' + tok } : {}; };
+  const isDenied = (status) => status === 401 || status === 403;
+  let resumeText = null;   // question à renvoyer après reconnexion
+
+  function lock(msgKey) {
+    body.classList.add('locked');
+    gate.hidden = false;
+    gateError.textContent = msgKey ? t()[msgKey] : '';
+    gatePass.value = '';
+    setTimeout(() => (gateUser.value ? gatePass : gateUser).focus(), 50);
+  }
+  function unlock() {
+    body.classList.remove('locked');
+    gate.hidden = true;
+    gateError.textContent = '';
+    if (!touch) input.focus();
+  }
 
   /* ─── Markdown sécurisé ─── */
   if (window.DOMPurify) {
@@ -602,6 +718,7 @@
   async function ask(text, isRetry = false) {
     text = text.trim();
     if (!text || busy) return;
+    if (!getToken()) { lock(); return; }
     busy = true; refreshSend();
 
     const addUser = () => {
@@ -624,7 +741,7 @@
     try {
       const res = await fetch(WEBHOOK, {
         method: 'POST', mode: 'cors', cache: 'no-cache', signal: ctrl.signal,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders() },
         body: JSON.stringify({
           action: 'sendMessage',
           sessionId: chat.sessionId,
@@ -632,6 +749,13 @@
           metadata: { lang, source: 'max-web-v5' }
         })
       });
+      if (isDenied(res.status)) {
+        pending.remove();
+        clearToken();
+        resumeText = text;
+        lock('expired');
+        return;
+      }
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const reply = extractReply(await res.text()).trim();
       pending.remove();
@@ -651,7 +775,7 @@
       busy = false;
       setState(navigator.onLine ? 'idle' : 'offline');
       refreshSend();
-      if (!touch) input.focus();
+      if (!touch && gate.hidden) input.focus();
     }
   }
 
@@ -663,6 +787,8 @@
     input.placeholder = c.placeholder;
     $('#hint').innerHTML = touch ? '' : c.hint;
     sendBtn.setAttribute('aria-label', c.send);
+    $('#logout').setAttribute('aria-label', c.logout);
+    $('#logout').title = c.logout;
     document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     document.querySelectorAll('.copy:not(.done) span').forEach(s => { s.textContent = c.copy; });
     const chips = $('#chips');
@@ -692,6 +818,40 @@
     chat = { sessionId: uuid(), messages: [] }; save();
     withTransition(() => { messagesEl.innerHTML = ''; body.classList.add('is-empty'); });
     if (!touch) input.focus();
+  });
+
+  /* ─── Connexion : on teste l'identifiant sans appeler l'IA (loadPreviousSession) ─── */
+  gateForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const u = gateUser.value.trim(), p = gatePass.value;
+    if (!u || !p) { gateError.textContent = t().missing; return; }
+    gateSubmit.disabled = true; gateSubmit.textContent = t().signingIn; gateError.textContent = '';
+    const tok = encodeBasic(u, p);
+    try {
+      const res = await fetch(WEBHOOK, {
+        method: 'POST', mode: 'cors', cache: 'no-cache',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Basic ' + tok },
+        body: JSON.stringify({ action: 'loadPreviousSession', sessionId: chat.sessionId })
+      });
+      if (isDenied(res.status)) { gateError.textContent = t().badCreds; gatePass.value = ''; gatePass.focus(); return; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      setToken(tok, gateRemember.checked);
+      unlock();
+      if (resumeText) { const q = resumeText; resumeText = null; ask(q, true); }
+    } catch {
+      gateError.textContent = t().gateNetErr;
+    } finally {
+      gateSubmit.disabled = false; gateSubmit.textContent = t().signIn;
+    }
+  });
+
+  /* ─── Déconnexion : on efface aussi la conversation de cet ordinateur ─── */
+  $('#logout').addEventListener('click', () => {
+    if (busy) return;
+    clearToken();
+    chat = { sessionId: uuid(), messages: [] }; save();
+    messagesEl.innerHTML = ''; body.classList.add('is-empty');
+    lock();
   });
 
   /* ─── Saisie ─── */
@@ -733,7 +893,8 @@
   }
   setState(navigator.onLine ? 'idle' : 'offline');
   autosize();
-  if (!touch) input.focus();
+  if (!getToken()) lock();
+  else if (!touch) input.focus();
 })();
 </script>
 </body>
